@@ -406,3 +406,72 @@ Built with ❤️ for the traffic simulation and autonomous vehicle research com
 ⭐ Star this repo if you find it helpful!
 
 </div>
+
+---
+
+## Fork improvements (Muzamil Habib)
+
+> This section describes changes made in the fork
+> [Muzil-universe/lstm_car_following_sumo](https://github.com/Muzil-universe/lstm_car_following_sumo).
+> The original project above — model, SUMO integration and documentation —
+> was created by **Faizan Rasool** and remains under the MIT License
+> (see `LICENSE`, Copyright (c) 2026 Faizan Rasool). The improvements
+> below build on that work with credit to the original author.
+
+### What was verified and found
+
+The shipped ONNX model was run independently (CPU, synthetic 5 s
+histories): input `(batch, 50, 6)`, output `(batch, 10, 4)`, median
+inference 0.73 ms, and speed/acceleration predictions were sane across
+cruising and braking scenarios. However, predicted **absolute positions
+sat ~15 m behind the last known position and zig-zagged
+non-monotonically**, because absolute position varies widely across
+trajectories and each output step is produced independently. The SUMO
+controller only consumes predicted acceleration, so the simulation was
+not affected, but the position output was not usable as-is.
+
+### Changes in this fork
+
+1. **Displacement-based position prediction** (`src/models.py`):
+   the improved model predicts per-step displacement instead of absolute
+   position; position is reconstructed as
+   `last_known_position + cumsum(displacements)`, so trajectories start
+   at the vehicle's actual position and are monotonic for positive
+   displacements.
+2. **Attention over timesteps**: an additive (Bahdanau-style) attention
+   layer over the Bi-LSTM outputs replaces last-timestep-only pooling,
+   following recent spatio-temporal attention work on car-following.
+   The original architecture is preserved as
+   `OriginalLSTMCarFollowing` for fair comparison.
+3. **Reproducible training/evaluation CLI** (`python -m src.train`):
+   pair-based 70/15/15 split (no pair leakage), scalers/clipping fitted
+   on the training split only, early stopping, per-feature
+   MAE/RMSE/R² in physical units, and a constant-velocity baseline in
+   the comparison table (`outputs/metrics.json`, `outputs/comparison.md`).
+4. **Tests** (`tests/`, pytest): model/attention shapes, displacement
+   reconstruction monotonicity, a regression test for the position-offset
+   flaw, metrics/baseline correctness, and pair-split leakage checks.
+   They run on synthetic data — no dataset or GPU needed.
+5. **`requirements.txt` and `.gitignore`** (dataset and training outputs
+   are not committed).
+
+### Usage
+
+```bash
+pip install -r requirements.txt
+python -m pytest tests/ -q
+
+# Download the paired car-following CSV from Mendeley Data
+# (DOI 10.17632/wfn2c3437n.3) to data/paired_cf_processed.csv, then:
+python -m src.train --data data/paired_cf_processed.csv --model both
+```
+
+### Status / limitations
+
+Real-data retraining results (original vs. improved vs. baseline) are
+pending the dataset download; numbers will be added from
+`outputs/comparison.md` once that run completes — no results are claimed
+here yet. Known limitations carried over from the original design:
+single-lane following, no leader-vehicle input features, 1 s prediction
+horizon. Relative (last-position-centred) input features are a possible
+next step.

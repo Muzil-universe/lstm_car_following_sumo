@@ -1,0 +1,24 @@
+# Dataset (download from Mendeley Data, DOI 10.17632/wfn2c3437n.3)
+data/
+*.csv
+
+# Training outputs / new checkpoints
+# (the original weights under SUMO_Simulation/weights/ stay tracked)
+outputs/
+*.pth
+*.onnx
+!SUMO_Simulation/weights/*.pth
+!SUMO_Simulation/weights/*.onnx
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store

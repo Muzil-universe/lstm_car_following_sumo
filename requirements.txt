@@ -1,0 +1,22 @@
+# Core training / evaluation (src/, training notebook)
+numpy>=1.26
+pandas>=2.0
+scikit-learn>=1.3
+torch>=2.0
+tqdm>=4.65
+
+# Model export / inference (notebook ONNX export, SUMO controller)
+onnx>=1.14
+onnxruntime>=1.16
+
+# Plotting (training notebook)
+matplotlib>=3.7
+seaborn>=0.12
+
+# Tests
+pytest>=7.4
+
+# SUMO simulation additionally needs a SUMO installation
+# (https://sumo.dlr.de/), which provides the `traci` Python package;
+# it is not installed from PyPI here so the version matches the
+# installed SUMO binaries.
